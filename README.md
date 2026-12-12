@@ -9,6 +9,13 @@ $npm run start:app
 
 Access to web :: http://localhost:3100/
 
+Data for testing
+| Username | Password | Role |
+|----------|----------|------|
+| alice    | password123    | user |
+| bob      | password123    | user  |
+| admin    | admin123    | admin  |
+
 Let's start testing the application using Playwright
 
 ## Workshop

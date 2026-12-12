@@ -18,6 +18,18 @@ Data for testing
 
 Let's start testing the application using Playwright
 
+
+## Initial Playwright Setup
+```
+$npm init playwright@latest
+
+$npx playwright install
+$npx playwright test
+$npx playwright test --headed
+$npx playwright test --ui
+$npx playwright codegen http://localhost:3100/
+```
+
 ## Workshop
 * Flaky/Brittle test + Locator strategies
 * Auto-waiting Mechanics และ Dynamic DOMs

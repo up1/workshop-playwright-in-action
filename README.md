@@ -2,6 +2,15 @@
 * Web Testing
 * API Testing
 
+## Start application for workshop
+```
+$npm run start:app
+```
+
+Access to web :: http://localhost:3100/
+
+Let's start testing the application using Playwright
+
 ## Workshop
 * Flaky/Brittle test + Locator strategies
 * Auto-waiting Mechanics และ Dynamic DOMs

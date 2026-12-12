@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main class="login-box card">
+  <h1>Sign in to LeaveHub</h1>
+  <form id="login-form" novalidate>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <p id="login-error" class="field-error" role="alert" data-testid="login-error" hidden></p>
+    <p><button type="submit" class="primary">Sign in</button></p>
+  </form>
+</main>
+<script type="module">
+  import { api } from '/app.js';
+  const form = document.getElementById('login-form');
+  const err = document.getElementById('login-error');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.hidden = true;
+    try {
+      const me = await api('/api/login', { method: 'POST', body: { username: form.username.value, password: form.password.value } });
+      localStorage.setItem('displayName', me.name);
+      location.href = me.role === 'admin' ? '/admin.html' : '/';
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+  });
+</script>
+</body>
+</html>

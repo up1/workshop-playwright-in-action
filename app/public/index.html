@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header id="app-header"></header>
+<main>
+  <h1>My leave requests</h1>
+  <section class="stats" aria-label="Summary">
+    <article class="card"><h2>Pending</h2><div class="num" data-testid="stat-pending">…</div></article>
+    <article class="card"><h2>Approved</h2><div class="num" data-testid="stat-approved">…</div></article>
+    <article class="card"><h2>Rejected</h2><div class="num" data-testid="stat-rejected">…</div></article>
+  </section>
+  <div class="toolbar">
+    <div class="field"><label for="status-filter">Status</label>
+      <select id="status-filter"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+    </div>
+    <a class="btn primary" href="/new-request.html">New request</a>
+  </div>
+  <div id="content"></div>
+</main>
+<script type="module">
+  import { api, initShell, esc, toast } from '/app.js';
+  const me = await initShell({ active: 'dashboard' });
+  if (me) {
+    if (new URLSearchParams(location.search).has('submitted')) toast('Leave request submitted');
+    let all = [];
+    const content = document.getElementById('content');
+    const filter = document.getElementById('status-filter');
+
+    const render = () => {
+      const status = filter.value;
+      const rows = all.filter((r) => status === 'all' || r.status === status);
+      if (!rows.length) { content.innerHTML = '<p class="card" data-testid="empty-state">No leave requests found</p>'; return; }
+      content.innerHTML = `<table><caption>${rows.length} request(s)</caption>
+        <thead><tr><th>Type</th><th>Dates</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr data-testid="request-row-${r.id}">
+          <td>${esc(r.type)}</td><td>${esc(r.startDate)} → ${esc(r.endDate)}</td><td>${esc(r.reason)}</td>
+          <td><span class="badge ${r.status}">${esc(r.status)}</span></td></tr>`).join('')}</tbody></table>`;
+    };
+
+    const loadStats = async () => {
+      try {
+        const s = await api('/api/stats');
+        for (const k of ['pending', 'approved', 'rejected']) document.querySelector(`[data-testid="stat-${k}"]`).textContent = s[k];
+      } catch { for (const k of ['pending', 'approved', 'rejected']) document.querySelector(`[data-testid="stat-${k}"]`).textContent = 'N/A'; }
+    };
+
+    const load = async () => {
+      content.innerHTML = '<div role="status" class="card"><span class="spinner"></span>Loading requests…</div>';
+      try { all = await api('/api/requests'); render(); }
+      catch (e) {
+        content.innerHTML = '<div role="alert" class="alert error">Could not load requests <button id="retry">Retry</button></div>';
+        document.getElementById('retry').addEventListener('click', load);
+      }
+    };
+    filter.addEventListener('change', render);
+    loadStats(); load();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New request - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header id="app-header"></header>
+<main>
+  <h1>New leave request</h1>
+  <form id="request-form" class="card" novalidate>
+    <label for="type">Leave type</label>
+    <select id="type" name="type"><option value="">-- select --</option><option value="annual">Annual leave</option><option value="sick">Sick leave</option><option value="personal">Personal leave</option></select>
+    <p class="field-error" role="alert" data-field="type" hidden></p>
+    <label for="startDate">Start date</label>
+    <input id="startDate" name="startDate" type="date">
+    <p class="field-error" role="alert" data-field="startDate" hidden></p>
+    <label for="endDate">End date</label>
+    <input id="endDate" name="endDate" type="date">
+    <p class="field-error" role="alert" data-field="endDate" hidden></p>
+    <label for="reason">Reason</label>
+    <textarea id="reason" name="reason" rows="3"></textarea>
+    <p class="field-error" role="alert" data-field="reason" hidden></p>
+    <p><button type="submit" class="primary">Submit request</button></p>
+  </form>
+</main>
+<script type="module">
+  import { api, initShell } from '/app.js';
+  const form = document.getElementById('request-form');
+  const submit = form.querySelector('button[type=submit]');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    form.querySelectorAll('[data-field]').forEach((p) => { p.hidden = true; p.textContent = ''; });
+    submit.disabled = true; submit.textContent = 'Submitting…';
+    try {
+      await api('/api/requests', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      location.href = '/?submitted=1';
+    } catch (ex) {
+      for (const [field, msg] of Object.entries(ex.data?.errors ?? {})) {
+        const p = form.querySelector(`[data-field="${field}"]`); p.textContent = msg; p.hidden = false;
+      }
+      submit.disabled = false; submit.textContent = 'Submit request';
+    }
+  });
+  // ผูก event ก่อน แล้วค่อยโหลด header (กัน race ที่ผู้ใช้/เทสต์กด submit เร็วกว่า script พร้อม)
+  await initShell({ active: 'new' });
+</script>
+</body>
+</html>

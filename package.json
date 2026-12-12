@@ -1,0 +1,8 @@
+{
+  "name": "playwright-ui-testing-workshop",
+  "version": "1.0.0",
+  "description": "Automated Testing with Playwright Workshop for Web Application (UI Testing) - Intermediate",
+  "scripts": {
+    "start:app": "node app/server.mjs"
+  }
+}

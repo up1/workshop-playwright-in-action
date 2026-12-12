@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header id="app-header"></header>
+<main>
+  <h1>Pending approvals</h1>
+  <div id="content"></div>
+</main>
+<script type="module">
+  import { api, initShell, esc, toast } from '/app.js';
+  const me = await initShell({ active: 'admin' });
+  const content = document.getElementById('content');
+  if (me && me.role !== 'admin') {
+    content.innerHTML = '<div role="alert" class="alert error">403 Forbidden: admin only</div>';
+  } else if (me) {
+    const load = async () => {
+      content.innerHTML = '<div role="status" class="card"><span class="spinner"></span>Loading…</div>';
+      const rows = await api('/api/requests?status=pending');
+      if (!rows.length) { content.innerHTML = '<p class="card" data-testid="empty-state">No pending requests</p>'; return; }
+      content.innerHTML = `<table><caption>${rows.length} pending request(s)</caption>
+        <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Reason</th><th>Actions</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr data-testid="admin-row-${r.id}">
+          <td>${esc(r.ownerName)}</td><td>${esc(r.type)}</td><td>${esc(r.startDate)} → ${esc(r.endDate)}</td><td>${esc(r.reason)}</td>
+          <td><button class="primary" data-act="approve" data-id="${r.id}">Approve</button> <button class="danger" data-act="reject" data-id="${r.id}">Reject</button></td></tr>`).join('')}</tbody></table>`;
+    };
+    content.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        await api(`/api/requests/${btn.dataset.id}/${btn.dataset.act}`, { method: 'POST' });
+        toast(`Request ${btn.dataset.act === 'approve' ? 'approved' : 'rejected'}`);
+      } catch (ex) { toast(ex.message); }
+      await load();
+    });
+    await load();
+  }
+</script>
+</body>
+</html>

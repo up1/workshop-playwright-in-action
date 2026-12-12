@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Components - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="app">
+  <a class="brand" href="/">LeaveHub</a>
+  <nav aria-label="Main"><a href="/">Dashboard</a><a href="/components.html" aria-current="page">Components</a></nav>
+</header>
+<main>
+  <h1>Component Gallery</h1>
+  <p>Last updated: <time data-testid="last-updated" id="last-updated"></time></p>
+
+  <section aria-label="Alerts">
+    <div class="alert info" role="status" data-testid="alert-info">Your profile is 80% complete.</div>
+    <div class="alert warn" role="status" data-testid="alert-warn">Leave balance is running low.</div>
+    <div class="alert error" role="alert" data-testid="alert-error">Payment failed. Please retry.</div>
+  </section>
+
+  <section aria-label="Products" class="grid-3">
+    <article class="card product" data-testid="product-card"><div class="thumb"></div><h3>Standard Pass</h3><p>Access to all conference talks.</p><p class="price">฿1,500</p><button class="primary">Add to cart</button></article>
+    <article class="card product" data-testid="product-card"><div class="thumb"></div><h3>Workshop Pass</h3><p>Hands-on workshop + materials.</p><p class="price">฿3,200</p><button class="primary">Add to cart</button></article>
+    <article class="card product" data-testid="product-card"><div class="thumb"></div><h3>VIP Pass</h3><p>Everything plus speaker dinner.</p><p class="price">฿6,900</p><button class="primary">Add to cart</button></article>
+  </section>
+
+  <section aria-label="Badges" style="margin:16px 0">
+    <span class="badge pending">pending</span> <span class="badge approved">approved</span> <span class="badge rejected">rejected</span>
+    <span class="spinner" data-testid="spinner"></span>
+  </section>
+
+  <aside class="ad-slot" data-testid="ad-slot" id="ad-slot">Ad</aside>
+</main>
+<script>
+  // ส่วนที่เปลี่ยนทุกครั้ง: เวลา และโฆษณาสุ่ม -> ต้อง mask / freeze ตอนทำ visual test
+  document.getElementById('last-updated').textContent = new Date().toLocaleString('en-GB', { timeZone: 'UTC' });
+  const ads = ['Buy cloud hosting now!', 'Learn Playwright in 3 days', 'Win a free laptop', 'Try our new coffee'];
+  document.getElementById('ad-slot').textContent = ads[Math.floor(Math.random() * ads.length)];
+</script>
+</body>
+</html>

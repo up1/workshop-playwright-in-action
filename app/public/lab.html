@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Flaky Lab - LeaveHub</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main class="lab">
+  <h1>Flaky Lab</h1>
+  <p>หน้านี้จำลองสาเหตุของ Flaky test / Brittle test ที่พบบ่อย (ไม่ต้อง login)</p>
+
+  <section aria-labelledby="h-delayed"><h2 id="h-delayed">A. Delayed button</h2>
+    <button id="delayed-submit" disabled>Submit order</button>
+    <p data-testid="delayed-result" hidden>Order submitted!</p>
+  </section>
+
+  <section aria-labelledby="h-slow"><h2 id="h-slow">B. Slow data</h2>
+    <button id="load-items">Load items</button>
+    <div id="items-area"></div>
+  </section>
+
+  <section aria-labelledby="h-rerender"><h2 id="h-rerender">C. Re-rendering list</h2>
+    <button id="refresh-list">Refresh list</button>
+    <ul id="fruit-list"></ul>
+    <p data-testid="selected-fruit"></p>
+  </section>
+
+  <section aria-labelledby="h-overlay"><h2 id="h-overlay">D. Overlay blocks clicks</h2>
+    <button id="run-job">Run job</button>
+    <p data-testid="job-result" hidden>Job complete</p>
+  </section>
+
+  <section aria-labelledby="h-moving"><h2 id="h-moving">E. Moving button</h2>
+    <button id="moving">Catch me</button>
+    <p data-testid="moving-result" hidden>Caught!</p>
+  </section>
+
+  <section aria-labelledby="h-auto"><h2 id="h-auto">F. Autocomplete</h2>
+    <label for="city">City</label>
+    <input id="city" role="combobox" aria-expanded="false" aria-controls="city-list" autocomplete="off">
+    <ul id="city-list" class="listbox" role="listbox" aria-label="Cities" hidden></ul>
+  </section>
+
+  <section aria-labelledby="h-random"><h2 id="h-random">G. Random class / random order</h2>
+    <button id="random-btn" data-testid="save-draft">Save draft</button>
+    <p data-testid="draft-result" hidden>Draft saved</p>
+    <ul id="team-list" aria-label="Team"></ul>
+  </section>
+
+  <section aria-labelledby="h-toast"><h2 id="h-toast">H. Toast</h2>
+    <button id="show-toast">Show toast</button>
+  </section>
+
+  <section aria-labelledby="h-poll"><h2 id="h-poll">I. Async status</h2>
+    <button id="start-order">Start order</button>
+    <p>Order status: <strong data-testid="order-status">Idle</strong></p>
+  </section>
+</main>
+<script type="module">
+  import { toast } from '/app.js';
+  const $ = (s) => document.querySelector(s);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a));
+
+  // A. ปุ่มเปิดใช้งานหลัง 1.5 วินาที
+  setTimeout(() => { $('#delayed-submit').disabled = false; }, 1500);
+  $('#delayed-submit').addEventListener('click', () => { $('[data-testid=delayed-result]').hidden = false; });
+
+  // B. โหลดข้อมูลช้า (0.8-1.8 วินาที)
+  $('#load-items').addEventListener('click', async () => {
+    const area = $('#items-area');
+    area.innerHTML = '<div role="status"><span class="spinner"></span>Loading…</div>';
+    await sleep(rnd(800, 1800));
+    area.innerHTML = '<ul aria-label="Items">' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((n) => `<li>Item ${n}</li>`).join('') + '</ul>';
+  });
+
+  // C. list ที่ถูกสร้าง DOM ใหม่ทั้งหมดทุกครั้งที่ refresh (element handle เก่าจะ stale)
+  const fruits = ['Apple', 'Banana', 'Cherry'];
+  const renderFruits = () => {
+    $('#fruit-list').innerHTML = fruits.map((f) => `<li><span>${f}</span> <button aria-label="Select ${f}">Select</button></li>`).join('');
+  };
+  renderFruits();
+  $('#fruit-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('[data-testid=selected-fruit]').textContent = `Selected: ${b.getAttribute('aria-label').replace('Select ', '')}`;
+  });
+  $('#refresh-list').addEventListener('click', async () => { await sleep(500); renderFruits(); });
+
+  // D. overlay บังปุ่ม 1.2 วินาที
+  $('#run-job').addEventListener('click', async () => {
+    const ov = document.createElement('div');
+    ov.className = 'overlay'; ov.setAttribute('role', 'status'); ov.textContent = 'Please wait…';
+    document.body.append(ov);
+    await sleep(1200);
+    ov.remove();
+    $('[data-testid=job-result]').hidden = false;
+  });
+
+  // E. ปุ่มเลื่อน (animation 1 วินาที) - Playwright รอจน stable
+  $('#moving').addEventListener('click', () => { $('[data-testid=moving-result]').hidden = false; });
+
+  // F. autocomplete พร้อม debounce
+  const cities = ['Bangkok', 'Chiang Mai', 'Chiang Rai', 'Phuket', 'Pattaya', 'Khon Kaen'];
+  let timer;
+  $('#city').addEventListener('input', (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      await sleep(300);
+      const q = e.target.value.toLowerCase();
+      const hits = q ? cities.filter((c) => c.toLowerCase().includes(q)) : [];
+      const list = $('#city-list');
+      list.innerHTML = hits.map((c) => `<li role="option">${c}</li>`).join('');
+      list.hidden = !hits.length;
+      e.target.setAttribute('aria-expanded', String(!!hits.length));
+    }, 300);
+  });
+  $('#city-list').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li) return;
+    $('#city').value = li.textContent; $('#city-list').hidden = true;
+  });
+
+  // G. class/id สุ่มทุกครั้งที่โหลด + ลำดับรายการสุ่ม => selector แบบ CSS/nth เปราะบาง
+  const suffix = Math.random().toString(36).slice(2, 7);
+  const btn = $('#random-btn');
+  btn.id = `btn-${suffix}`; btn.className = `css-${suffix} btn-${suffix}`;
+  btn.addEventListener('click', () => { $('[data-testid=draft-result]').hidden = false; });
+  const team = ['Somchai (QA)', 'Malee (Dev)', 'Preecha (SDET)', 'Nok (PM)'].sort(() => Math.random() - 0.5);
+  $('#team-list').innerHTML = team.map((t) => `<li>${t}</li>`).join('');
+
+  // H. toast หายเองหลัง 3 วินาที
+  $('#show-toast').addEventListener('click', async () => { await sleep(300); toast('Saved successfully', 3000); });
+
+  // I. สถานะเปลี่ยนแบบ async: Idle -> Processing -> Shipped
+  $('#start-order').addEventListener('click', async () => {
+    const s = $('[data-testid=order-status]');
+    s.textContent = 'Processing';
+    await sleep(rnd(1200, 2500));
+    s.textContent = 'Shipped';
+  });
+</script>
+</body>
+</html>
